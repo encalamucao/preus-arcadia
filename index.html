@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Preus Arcàdia</title>
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--ink:#1d1b18;--mut:#6d685f;--line:#e3ded3;--acc:#9b2226}
+@media(prefers-color-scheme:dark){:root{--bg:#161513;--card:#221f1c;--ink:#f3efe7;--mut:#a8a195;--line:#38342e;--acc:#e5676a}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.35 system-ui,sans-serif;padding-bottom:110px}
+header{position:sticky;top:0;background:var(--bg);padding:10px;border-bottom:1px solid var(--line);z-index:2}
+.wrap{max-width:900px;margin:auto}
+.search{display:flex;gap:8px}input{flex:1;min-width:0;font-size:20px;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+input:focus{outline:none;border-color:var(--acc)}
+button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 14px;cursor:pointer}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-top:8px}.chips button{white-space:nowrap;border-radius:20px}
+.langs{display:flex;gap:6px;justify-content:flex-end;padding-top:8px}.langs button{padding:3px 12px;font-size:14px}
+.langs button.on,.chips button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+main{padding:10px}
+.item{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;margin-bottom:6px;padding:12px 14px}
+.item small{display:block;color:var(--mut);font-size:13px}.price{font-size:23px;font-weight:700;white-space:nowrap}
+.note{color:var(--mut);font-size:14px;text-align:center}
+#cart{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:2px solid var(--acc);padding:10px;display:none;max-height:55vh;overflow:auto}
+.line{display:flex;gap:8px;align-items:center;padding:4px 0}.line span{flex:1}.line button{padding:4px 12px}
+.total{display:flex;justify-content:space-between;align-items:center;font-size:24px;font-weight:700;gap:10px}
+details{margin-top:24px}textarea{width:100%;height:120px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px}
+.tabs{display:flex;gap:6px;margin-right:auto}.tabs button,.langs>button{padding:3px 12px;font-size:14px}.tabs button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.pay{display:flex;gap:8px;margin-top:8px}.pay button{flex:1;font-size:19px;font-weight:700;padding:12px;background:var(--acc);border-color:var(--acc);color:#fff}
+.day{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}.day h2{margin:0;font-size:18px;display:flex;justify-content:space-between}
+table{width:100%;border-collapse:collapse;margin:8px 0}td{padding:4px 0;border-top:1px solid var(--line)}td:last-child{text-align:right;white-space:nowrap}
+#toast{position:fixed;left:10px;right:10px;bottom:16px;background:#1f6f43;color:#fff;padding:14px;border-radius:12px;text-align:center;font-weight:700;display:none;z-index:3}
+.sale{border-top:2px solid var(--line);padding:10px 0;margin-top:8px}.sale td{vertical-align:middle}.sale td:nth-child(2){text-align:right;white-space:nowrap;padding:0 8px}.sale td button{padding:4px 8px;font-size:14px}button.danger{color:var(--acc);border-color:var(--acc)}
+[hidden]{display:none!important}
+</style><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#9b2226"><meta name="apple-mobile-web-app-title" content="Arcàdia">
+</head><body>
+<header><div class="wrap">
+<div class="search" id="searchbar"><img src="icon-192.png" alt="Arcàdia" width="52" height="52" style="border-radius:12px"><input id="q" type="search" placeholder="Cerca: samarreta xl, mitjons 38…" autocomplete="off"><button id="clr" aria-label="Esborra">✕</button></div>
+<div class="langs"><div class="tabs"><button id="tabShop" class="on"></button><button id="tabSales"></button></div><button data-lang="ca" lang="ca">Català</button><button data-lang="es" lang="es">Español</button></div>
+<div class="chips" id="chips"></div></div></header>
+<main class="wrap" id="shop"><noscript>Cal obrir aquest fitxer amb un navegador (JavaScript activat).</noscript>
+<div id="list"></div>
+<details><summary id="upd"></summary>
+<p class="note" id="help"></p>
+<textarea id="paste"></textarea><p><button id="save">Desa la llista</button> <button id="reset">Torna a la llista original</button></p><p id="msg" class="note"></p></details>
+</main>
+<section id="sales" class="wrap" hidden style="padding:10px"></section>
+<div id="toast" role="status"></div>
+<div id="cart"><div class="wrap"><div id="lines"></div><div class="total"><span>Total: <span id="sum"></span></span><button id="empty"></button></div><div class="pay"><button id="cash"></button><button id="card"></button></div></div></div>
+<script>
+const BASE=[["XANDALL", "LA LLUITA EDUCA 1", "Tèxtil Infantil", 60.0], ["XANDALL", "LA LLUITA EDUCA 2", "Tèxtil Infantil", 60.0], ["XANDALL", "LA LLUITA EDUCA 3", "Tèxtil Infantil", 60.0], ["XANDALL", "LA LLUITA EDUCA 4", "Tèxtil Infantil", 60.0], ["XANDALL", "LA LLUITA EDUCA 5", "Tèxtil Infantil", 60.0], ["TOP MANTA", "XANDALL VERMELL 2 ANYS", "Tèxtil Infantil", 40.0], ["TOP MANTA", "XANDALL NEGRE 3 ANYS", "Tèxtil Infantil", 50.0], ["TOP MANTA", "XANDALL NEGRE 4-6 ANYS", "Tèxtil Infantil", 50.0], ["TOP MANTA", "XANDALL VERD 6-8 ANYS", "Tèxtil Infantil", 50.0], ["TOP MANTA", "XANDALL NEGRE 9-11 ANYS", "Tèxtil Infantil", 50.0], ["TOP MANTA", "XANDALL NEGRE 12-14 ANYS", "Tèxtil Infantil", 50.0], ["DESSUADORA", "LA LLUITA EDUCA 3-4", "Tèxtil Infantil", 35.0], ["DESSUADORA", "LA LLUITA EDUCA 5-6", "Tèxtil Infantil", 35.0], ["DESSUADORA", "LA LLUITA EDUCA 7-8", "Tèxtil Infantil", 35.0], ["DESSUADORA", "LA LLUITA EDUCA 9-11", "Tèxtil Infantil", 35.0], ["DESSUADORA", "LA LLUITA EDUCA XS", "Tèxtil Adulta", 42.0], ["DESSUADORA", "LA LLUITA EDUCA S", "Tèxtil Adulta", 42.0], ["DESSUADORA", "LA LLUITA EDUCA M", "Tèxtil Adulta", 42.0], ["DESSUADORA", "LA LLUITA EDUCA L", "Tèxtil Adulta", 42.0], ["DESSUADORA", "LA LLUITA EDUCA XL", "Tèxtil Adulta", 42.0], ["DESSUADORA", "DES, XANDALL LA LLUITA EDUCA 5 ANYS", "Tèxtil Infantil", 32.0], ["TOP MANTA", "DESSUADORA VERMELLA 2 ANYS", "Tèxtil Infantil", 25.0], ["PANTALÓ BOMBATXO", "0-3M (62CM)", "Tèxtil Infantil", 20.0], ["PANTALÓ BOMBATXO", "3-6M (68CM)", "Tèxtil Infantil", 20.0], ["PANTALÓ BOMBATXO", "9-12M (68CM)", "Tèxtil Infantil", 20.0], ["PANTALÓ BOMBATXO", "18-24M (86CM)", "Tèxtil Infantil", 20.0], ["PANTALÓ BOMBATXO", "2-3 ANYS", "Tèxtil Infantil", 20.0], ["PANTALÓ BOMBATXO", "3-4 ANYS (100CM)", "Tèxtil Infantil", 20.0], ["PANTALÓ", "PANTALÓ LA LLUITA EDUCA 1 ANY", "Tèxtil Infantil", 28.0], ["PANTALÓ", "PANTALÓ LA LLUITA EDUCA 2 ANYS", "Tèxtil Infantil", 28.0], ["PANTALÓ", "PANTALÓ LA LLUITA EDUCA 3 ANYS", "Tèxtil Infantil", 28.0], ["TOP MANTA", "PANTALÓ NEGRE XANDALL 3 ANYS", "Tèxtil Infantil", 25.0], ["TOP MANTA", "PANTALÓ NEGRE XANDALL 4-6 ANYS", "Tèxtil Infantil", 25.0], ["SAMARRETA", "LA LLUITA EDUCA XS", "Tèxtil Adulta", 18.0], ["SAMARRETA", "LA LLUITA EDUCA S", "Tèxtil Adulta", 18.0], ["SAMARRETA", "LA LLUITA EDUCA M", "Tèxtil Adulta", 18.0], ["SAMARRETA", "LA LLUITA EDUCA L", "Tèxtil Adulta", 18.0], ["SAMARRETA", "LA LLUITA EDUCA XL", "Tèxtil Adulta", 18.0], ["SAMARRETA", "LA LLUITA EDUCA 1-2", "Tèxtil Infantil", 16.0], ["SAMARRETA", "LA LLUITA EDUCA 3-4", "Tèxtil Infantil", 16.0], ["SAMARRETA", "LA LLUITA EDUCA 5-6", "Tèxtil Infantil", 16.0], ["SAMARRETA", "LA LLUITA EDUCA 7-8", "Tèxtil Infantil", 16.0], ["SAMARRETA", "LA LLUITA EDUCA 9-11", "Tèxtil Infantil", 16.0], ["TOP MANTA", "SAMARRETA MARRÓ TIRES 4-6 ANYS", "Tèxtil Infantil", 16.0], ["TOP MANTA", "SAMARRETA MARRÓ TIRES 6-8 ANYS", "Tèxtil Infantil", 16.0], ["TOP MANTA", "SAMARRETA MARRÓ BUTXACA 2 ANYS", "Tèxtil Infantil", 16.0], ["TOP MANTA", "SAMARRETA MARRÓ BUTXACA 6-8 ANYS", "Tèxtil Infantil", 16.0], ["TOP MANTA", "SAMARRETA MARRÓ FLORS 3 ANYS", "Tèxtil Infantil", 16.0], ["TOP MANTA", "SAMARRETA MARRÓ FLORS 6-8 ANYS", "Tèxtil Infantil", 16.0], ["SAMARRETA BY_MERI", "SAMARRETA FORA HOMÒFOBS XS", "Tèxtil Adulta", 18.0], ["SAMARRETA BY_MERI", "SAMARRETA FORA HOMÒFOBS S", "Tèxtil Adulta", 18.0], ["SAMARRETA BY_MERI", "SAMARRETA FORA HOMÒFOBS M", "Tèxtil Adulta", 18.0], ["SAMARRETA BY_MERI", "SAMARRETA FORA HOMÒFOBS L", "Tèxtil Adulta", 18.0], ["SAMARRETA BY_MERI", "SAMARRETA FORA HOMÒFOBS XL", "Tèxtil Adulta", 18.0], ["SAMARRETA BY_MERI", "SAMARRETA FORA FATXES XS", "Tèxtil Adulta", 18.0], ["SAMARRETA BY_MERI", "SAMARRETA FORA FATXES S", "Tèxtil Adulta", 18.0], ["SAMARRETA BY_MERI", "SAMARRETA FORA FATXES M", "Tèxtil Adulta", 18.0], ["SAMARRETA BY_MERI", "SAMARRETA FORA FATXES L", "Tèxtil Adulta", 18.0], ["SAMARRETA BY_MERI", "SAMARRETA FORA FATXES XL", "Tèxtil Adulta", 18.0], ["TOP MANTA", "CONJUNT MARRÓ FLORS 3 ANYS", "Tèxtil Infantil", 35.0], ["TOP MANTA", "CONJUNT MARRÓ FLORS 4-6 ANYS", "Tèxtil Infantil", 35.0], ["TOP MANTA", "CONJUNT MARRÓ FLORS 6-8 ANYS", "Tèxtil Infantil", 35.0], ["TOP MANTA", "CONJUNT MARRÓ BUTXACA 2 ANYS", "Tèxtil Infantil", 35.0], ["TOP MANTA", "CONJUNT MARRÓ BUTXACA 3 ANYS", "Tèxtil Infantil", 35.0], ["TOP MANTA", "CONJUNT MARRÓ BUTXACA 4-6 ANYS", "Tèxtil Infantil", 35.0], ["TOP MANTA", "CONJUNT FALDILLA 2 ANYS", "Tèxtil Infantil", 20.0], ["TOP MANTA", "CONJUNT FALDILLA 3 ANYS", "Tèxtil Infantil", 20.0], ["TOP MANTA", "CONJUNT FALDILLA 4-6 ANYS", "Tèxtil Infantil", 20.0], ["BODI", "BODI 3 MESOS", "Tèxtil Infantil", 20.0], ["BODI", "BODI 6 MESOS", "Tèxtil Infantil", 20.0], ["BODI", "BODI 9 MESOS", "Tèxtil Infantil", 20.0], ["BODI", "BODI 12 MESOS", "Tèxtil Infantil", 20.0], ["BODI", "BODI 18 MESOS", "Tèxtil Infantil", 20.0], ["XAPA", "XAPA FEM ARCÀDIA", "Altres", 1.0], ["SORTEIG", "PANERA", "Altres", 3.0], ["GORRO", "GORRO LLANA", "Altres", 10.0], ["GORRO", "GORRO MILICIÀ", "Altres", 10.0], ["BOSSA", "BOSSA LAVANDA", "Altres", 2.0], ["BOSSA", "BOSSA LA LLUITA EDUCA", "Tèxtil Adulta", 15.0], ["BOSSA", "ARCÀDIA (LOGO)", "Altres", 15.0], ["MOCADOR", "MOCADOR GANXET GRAN", "Altres", 25.0], ["MOCADOR", "MOCADOR GANXET PETIT", "Altres", 20.0], ["BUFS LOVE", "BUF PETIT", "Tèxtil Infantil", 25.0], ["BUFS LOVE", "BUF MITJÀ", "", 30.0], ["BUFS LOVE", "BUF GRAN", "Tèxtil Adulta", 35.0], ["TOP MANTA", "RONYONERA PALESTINA", "Tèxtil Adulta", 25.0], ["ESCALFADORS", "ESCALFADORS ESTRELLES VERD", "Tèxtil Infantil", 15.0], ["ESCALFADORS", "ESCALFADORS PLANETES VERMELL", "Tèxtil Infantil", 15.0], ["ESCALFADORS", "ESCALFADORS PLANETES GROC", "Tèxtil Infantil", 15.0], ["ESCALFADORS", "ESCALFADORS ABELLES VERMELL", "Tèxtil Infantil", 15.0], ["ESCALFADORS", "ESCALFADORS MÀQUINES GROC", "Tèxtil Infantil", 15.0], ["ESCALFADORS", "ESCALFADORS FLORS LILA", "Tèxtil Infantil", 15.0], ["MITJONS", "VAIXELLS PALESTINA A 36-40", "Tèxtil Adulta", 16.0], ["MITJONS", "VAIXELLS PALESTINA B 41-45", "Tèxtil Adulta", 16.0], ["MITJONS", "BLAU TURÚ A 36-40", "Tèxtil Adulta", 16.0], ["MITJONS", "BLAU TURÚ B 41-45", "Tèxtil Adulta", 16.0], ["PILOTA", "PILOTA MONTESSORI", "Joguina", 25.0], ["FUSTA", "FUSTA SENSORIAL TÀCTIL", "Joguina", 15.0], ["FUSTA", "FUSTA MOTRICITAT 7 ELEMENTS", "Joguina", 30.0], ["FUSTA", "FUSTA MOTRICITAT 6 ELEMENTS", "Joguina", 25.0], ["FUSTA", "FUSTA MOTRICITAT 5 ELEMENTS", "Joguina", 20.0], ["FUSTA", "FUSTA MOTRICITAT 4 ELEMENTS", "Joguina", 15.0], ["FUSTA", "FUSTA CANDAUS ()", "Joguina", 15.0], ["PINCES", "TAULA PINCES", "Joguina", 15.0], ["CONSTRUCCIONS", "CONSTRUCCIONS 6PCS", "Joguina", 20.0], ["PALS", "PALS PICAR", "Joguina", 12.0], ["BOTÓ", "BOTÓ INICIACIÓ COSIR", "Joguina", 20.0], ["XANQUES", "XANQUES GRANS", "Joguina", 40.0], ["XANQUES", "XANQUES INICIACIÓ", "Joguina", 15.0], ["PANERA", "PANERA DELS TRESORS", "Joguina", 20.0], ["PINTURA", "SUPORTS PINTURA", "Altres", 150.0], ["LLIBRE DESCONTROL", "COL·LABORACIÓ", "Llibres", 14.0], ["LLIBRE", "FUTURO EN TUS MANOS", "Llibres", 7.0], ["LLIBRE DESCONTROL", "LA PINYA", "Llibres", 18.0], ["LLIBRE DESCONTROL", "LAS AVENTURAS DE LA NONA", "Llibres", 15.0], ["LLIBRE DESCONTROL", "RELATS D'UNA EDUCADOR SOCIAL", "Llibres", 10.0], ["LLIBRE DESCONTROL", "PUIG ELIAS, ANARQUISMO PEDAGOGIA Y COHERENCIA", "Llibres", 10.0], ["LLIBRE DESCONTROL", "ESCUELA MILITANTES DE ARAGON", "Llibres", 8.0], ["LLIBRE DESCONTROL", "MANIFIESTO A LOS EDUCADORES", "Llibres", 5.0], ["LLIBRE L'ETNOGRÀFICA", "LA GRAN DIFERÈNCIA", "Llibres", 15.0], ["FANZINE", "FANZINE MÍNIM", "Llibres", 3.0], ["FANZINE", "FANZINE SOLIDARI", "Altres", 5.0], ["BOSSA", "BOSSA ARROZ", "Altres", 0.5], ["BOSSA", "BOSSA CARTRÓ", "Altres", 0.8], ["BOSSA", "SOBRE PAPER", "Altres", 0.2], ["SALDOS", "SALDOS", "Tèxtil Infantil", 20.0], ["LLIBRETA", "ACCIÓ INFANTIL ANTI", "Altres", 10.0], ["SAMARRETA", "ACCIÓ INFANTIL ANTI S", "Tèxtil Adulta", 18.0], ["SAMARRETA", "ACCIÓ INFANTIL ANTI M", "Tèxtil Adulta", 18.0], ["SAMARRETA", "ACCIÓ INFANTIL ANTI L", "Tèxtil Adulta", 18.0], ["SAMARRETA", "ACCIÓ INFANTIL ANTI XL", "Tèxtil Adulta", 18.0], ["SAMARRETA", "ACCIÓ INFANTIL ANTI 3-4", "Tèxtil Infantil", 16.0], ["SAMARRETA", "ACCIÓ INFANTIL ANTI 5-6", "Tèxtil Infantil", 16.0], ["SAMARRETA", "ACCIÓ INFANTIL ANTI 7-8", "Tèxtil Infantil", 16.0], ["SAMARRETA", "ACCIÓ INFANTIL ANTI 9-11", "Tèxtil Infantil", 16.0], ["BUFS LOVE", "CINTA CABELL", "Altres", 10.0], ["MITJONS", "LLUITA EDUCA INFANTIL", "Tèxtil Infantil", 16.0], ["MITJONS", "LLUITA EDUCA A", "Tèxtil Adulta", 16.0], ["MITJONS", "LLUITA EDUCA B", "Tèxtil Adulta", 16.0], ["CINTA", "CINTA PORTATOT", "Altres", 10.0], ["ENGANXINES", "ACCIÓ INFANTIL", "Altres", 1.0]];
+const KEY='arcadia-preus';
+const $=id=>document.getElementById(id);
+const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const eur=n=>n.toLocaleString('ca-ES',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2})+' €';
+const ES=Object.fromEntries('XANDALL=CHÁNDAL DESSUADORA=SUDADERA SAMARRETA=CAMISETA PANTALÓ=PANTALÓN BOMBATXO=BOMBACHO ANYS=AÑOS ANY=AÑO MESOS=MESES VERMELL=ROJO VERMELLA=ROJA NEGRE=NEGRO VERD=VERDE MARRÓ=MARRÓN GROC=AMARILLO BLAU=AZUL TIRES=TIRANTES BUTXACA=BOLSILLO FLORS=FLORES FORA=FUERA HOMÒFOBS=HOMÓFOBOS FATXES=FACHAS CONJUNT=CONJUNTO FALDILLA=FALDA BODI=BODY XAPA=CHAPA SORTEIG=SORTEO PANERA=CESTA LLANA=LANA MILICIÀ=MILICIANO BOSSA=BOLSA MOCADOR=PAÑUELO GANXET=GANCHILLO GRAN=GRANDE GRANS=GRANDES PETIT=PEQUEÑO BUF=BUFF MITJÀ=MEDIANO RONYONERA=RIÑONERA ESCALFADORS=CALENTADORES ESTRELLES=ESTRELLAS PLANETES=PLANETAS ABELLES=ABEJAS MÀQUINES=MÁQUINAS MITJONS=CALCETINES VAIXELLS=BARCOS PILOTA=PELOTA FUSTA=MADERA TÀCTIL=TÁCTIL MOTRICITAT=MOTRICIDAD ELEMENTS=ELEMENTOS CANDAUS=CANDADOS TAULA=TABLA PINCES=PINZAS CONSTRUCCIONS=CONSTRUCCIONES CONSTRUCCIO=CONSTRUCCIÓN PALS=PALOS BOTÓ=BOTÓN INICIACIÓ=INICIACIÓN COSIR=COSER XANQUES=ZANCOS DELS=DE_LOS TRESORS=TESOROS SUPORTS=SOPORTES COL·LABORACIÓ=COLABORACIÓN CARTRÓ=CARTÓN PAPER=PAPEL LLIBRETA=LIBRETA ACCIÓ=ACCIÓN CABELL=PELO PORTATOT=PORTATODO ENGANXINES=PEGATINAS JOGUINA=JUGUETE LLIBRES=LIBROS LLIBRE=LIBRO ALTRES=OTROS TÈXTIL=TEXTIL SOLIDARI=SOLIDARIO MÍNIM=MÍNIMO'.split(' ').map(p=>p.split('=')));
+const es=s=>s.replace(/[\p{L}·]+/gu,w=>{const t=ES[w.toUpperCase()];if(!t)return w;const r=t.replace('_',' ');
+  return w===w.toUpperCase()?r:w[0]===w[0].toUpperCase()?r[0]+r.slice(1).toLowerCase():r.toLowerCase()});
+const L={
+ ca:{doc:'Preus Arcàdia',ph:'Cerca: samarreta xl, mitjons 38…',clear:'Esborra',all:'Tot',kids:'Roba infantil',adult:'Roba adulta',
+  found:n=>n+(n===1?' producte':' productes')+' · toca per sumar',none:'Cap resultat. Prova amb menys lletres.',sale:'Buidar',shop:'Productes',sales:'Vendes',cash:'Efectiu',card:'Targeta',paid:'Venda desada',nostore:"No s'ha pogut desar la venda. Anota-la a mà.",nosales:'Encara no hi ha vendes.',count:n=>n+(n===1?' venda':' vendes'),units:'Unitats venudes',detail:'Veure i corregir vendes',del:'Elimina la venda',ask:'Segur que vols eliminar aquesta venda?',unit:'−1 unitat',askUnit:n=>'Vols treure 1 unitat de «'+n+'»?',copy:'Copia les unitats',copied:'Copiat',exp:'Exporta a Excel (CSV)',head:['Data','Hora','Pagament','Producte','Unitats','Preu','Import'],keep:'Les vendes es guarden només en aquest dispositiu. Exporta-les al final del dia.',upd:'Actualitzar preus',
+  help:"A l'Excel, full «PRODUCTES ARCÀDIA», selecciona les columnes A–D, copia i enganxa aquí. Els canvis es guarden només en aquest dispositiu.",
+  save:'Desa la llista',reset:'Torna a la llista original',empty:"No s'ha trobat cap producte. Copia les 4 columnes A–D.",saved:n=>n+' productes desats.',nosave:'Carregats, però aquest navegador no els pot desar.',orig:'Llista original.'},
+ es:{doc:'Precios Arcàdia',ph:'Busca: camiseta xl, calcetines 38…',clear:'Borrar',all:'Todo',kids:'Ropa infantil',adult:'Ropa adulta',
+  found:n=>n+(n===1?' producto':' productos')+' · toca para sumar',none:'Sin resultados. Prueba con menos letras.',sale:'Vaciar',shop:'Productos',sales:'Ventas',cash:'Efectivo',card:'Tarjeta',paid:'Venta guardada',nostore:'No se ha podido guardar la venta. Apúntala a mano.',nosales:'Todavía no hay ventas.',count:n=>n+(n===1?' venta':' ventas'),units:'Unidades vendidas',detail:'Ver y corregir ventas',del:'Eliminar venta',ask:'¿Seguro que quieres eliminar esta venta?',unit:'−1 unidad',askUnit:n=>'¿Quitar 1 unidad de «'+n+'»?',copy:'Copiar las unidades',copied:'Copiado',exp:'Exportar a Excel (CSV)',head:['Fecha','Hora','Pago','Producto','Unidades','Precio','Importe'],keep:'Las ventas se guardan solo en este dispositivo. Expórtalas al final del día.',upd:'Actualizar precios',
+  help:'En el Excel, hoja «PRODUCTES ARCÀDIA», selecciona las columnas A–D, copia y pega aquí. Los cambios se guardan solo en este dispositivo.',
+  save:'Guardar lista',reset:'Volver a la lista original',empty:'No se ha encontrado ningún producto. Copia las 4 columnas A–D.',saved:n=>n+' productos guardados.',nosave:'Cargados, pero este navegador no puede guardarlos.',orig:'Lista original.'}};
+let lang='ca';try{if(localStorage.getItem(KEY+'-lang')==='es')lang='es'}catch(e){}
+const tx=s=>lang==='es'?es(s):s;
+const titleOf=i=>lang==='es'?i.titleEs:i.title;
+const groupName=g=>g==='Tot'?L[lang].all:g==='Roba infantil'?L[lang].kids:g==='Roba adulta'?L[lang].adult:tx(g);
+function applyLang(){
+  const t=L[lang];document.documentElement.lang=lang;document.title=t.doc;
+  $('q').placeholder=t.ph;$('clr').setAttribute('aria-label',t.clear);$('empty').textContent=t.sale;
+  $('upd').textContent=t.upd;$('help').textContent=t.help;$('save').textContent=t.save;$('reset').textContent=t.reset;$('msg').textContent='';
+  for(const b of document.querySelectorAll('[data-lang]'))b.className=b.dataset.lang===lang?'on':'';
+  $('tabShop').textContent=t.shop;$('tabSales').textContent=t.sales;$('cash').textContent=t.cash;$('card').textContent=t.card;
+  chips();render();drawCart();drawSales();
+}
+const SKEY='arcadia-vendes';
+let view='shop',timer;
+function readSales(){const v=JSON.parse(localStorage.getItem(SKEY)||'[]');if(!Array.isArray(v))throw 0;return v}
+function toast(msg,bad){const e=$('toast');e.textContent=msg;e.style.background=bad?'#9b2226':'#1f6f43';e.style.display='block';clearTimeout(timer);timer=setTimeout(()=>e.style.display='none',bad?6000:2200)}
+function pay(m){
+  if(!cart.size)return;
+  const lines=[...cart].map(([i,q])=>[i.title,i.titleEs,q,i.price]);
+  const total=lines.reduce((a,l)=>a+Math.round(l[3]*100)*l[2],0)/100;
+  try{const all=readSales();all.push({t:Date.now(),m,lines,total});localStorage.setItem(SKEY,JSON.stringify(all))}
+  catch(e){toast(L[lang].nostore,true);return}
+  cart.clear();drawCart();$('q').value='';render();toast(L[lang].paid+' · '+L[lang][m]+' · '+eur(total));
+}
+const money=list=>eur(list.reduce((a,v)=>a+Math.round(v.total*100),0)/100);
+const lineName=l=>lang==='es'?l[1]:l[0];
+const pad=n=>String(n).padStart(2,'0');
+const dayOf=t=>{const d=new Date(t);return pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear()};
+const hourOf=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
+function table(rows){const t=el('table');for(const r of rows){const tr=el('tr');for(const c of r)tr.append(el('td',c));t.append(tr)}return t}
+function copyText(text){
+  const done=()=>toast(L[lang].copied);
+  const old=()=>{const a=el('textarea');a.value=text;document.body.append(a);a.select();document.execCommand('copy');a.remove();done()};
+  navigator.clipboard?navigator.clipboard.writeText(text).then(done,old):old();
+}
+function exportCsv(all){
+  const t=L[lang],num=n=>String(n).replace('.',',');
+  const rows=[t.head];
+  for(const v of all)for(const l of v.lines)rows.push([dayOf(v.t),hourOf(v.t),t[v.m],lineName(l),l[2],num(l[3]),num(Math.round(l[3]*100)*l[2]/100)]);
+  const csv='\ufeff'+rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(';')).join('\r\n');
+  const a=el('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  a.download=(lang==='es'?'ventas-':'vendes-')+dayOf(Date.now()).split('/').reverse().join('-')+'.csv';
+  document.body.append(a);a.click();a.remove();
+}
+const openDays=new Set();
+function editSale(id,n){
+  try{
+    let all=readSales();const v=all.find(x=>x.t===id);if(!v)return drawSales();
+    if(n!==undefined&&--v.lines[n][2]<1)v.lines.splice(n,1);
+    if(n===undefined||!v.lines.length)all=all.filter(x=>x!==v);
+    else v.total=v.lines.reduce((a,l)=>a+Math.round(l[3]*100)*l[2],0)/100;
+    localStorage.setItem(SKEY,JSON.stringify(all));
+  }catch(e){toast(L[lang].nostore,true)}
+  drawSales();
+}
+function drawSales(){
+  const box=$('sales'),t=L[lang];let all;
+  try{all=readSales()}catch(e){box.replaceChildren(el('p',t.nostore,'note'));return}
+  if(!all.length){box.replaceChildren(el('p',t.nosales,'note'));return}
+  const ex=el('button',t.exp);ex.onclick=()=>exportCsv(readSales());
+  const days=new Map();for(const v of [...all].reverse()){const d=dayOf(v.t);days.has(d)||days.set(d,[]);days.get(d).push(v)}
+  box.replaceChildren(el('p',t.keep,'note'),ex,el('p'),...[...days].map(([d,list])=>{
+    const c=el('div',null,'day'),h=el('h2');h.append(el('span',d),el('span',money(list)));
+    const units=new Map();for(const v of list)for(const l of v.lines){const n=lineName(l);units.set(n,(units.get(n)||0)+l[2])}
+    const rows=[...units].sort((a,b)=>a[0].localeCompare(b[0]));
+    const cp=el('button',t.copy);cp.onclick=()=>copyText(rows.map(r=>r.join('\t')).join('\n'));
+    const det=el('details');det.append(el('summary',t.detail));
+    det.open=openDays.has(d);det.ontoggle=()=>det.open?openDays.add(d):openDays.delete(d);
+    for(const v of list){
+      const b=el('button',t.del,'danger');b.onclick=()=>{if(confirm(t.ask))editSale(v.t)};
+      const tb=el('table');v.lines.forEach((l,n)=>{
+        const tr=el('tr'),m=el('button',t.unit),cell=el('td');m.onclick=()=>{if(confirm(t.askUnit(lineName(l))))editSale(v.t,n)};
+        cell.append(m);tr.append(el('td',l[2]+' × '+lineName(l)),el('td',eur(l[2]*l[3])),cell);tb.append(tr)});
+      const sale=el('div',null,'sale');sale.append(el('b',hourOf(v.t)+' · '+t[v.m]+' · '+eur(v.total)),tb,b);det.append(sale)}
+    c.append(h,el('div',t.count(list.length),'note'),table([[t.cash,money(list.filter(v=>v.m==='cash'))],[t.card,money(list.filter(v=>v.m==='card'))]]),el('b',t.units),table(rows.map(r=>[r[0],r[1]])),cp,det);
+    return c}));
+}
+function show(v){view=v;const sh=v==='shop';
+  $('shop').hidden=!sh;$('sales').hidden=sh;$('searchbar').hidden=!sh;$('chips').hidden=!sh;
+  $('tabShop').className=sh?'on':'';$('tabSales').className=sh?'':'on';
+  if(!sh)drawSales();drawCart();window.scrollTo(0,0)}
+const PREFIX=['XANDALL','DESSUADORA','PANTALÓ','PANTALÓ BOMBATXO','SAMARRETA','MITJONS','BOSSA'];
+const SYN={camiseta:'samarreta',shirt:'samarreta',sudadera:'dessuadora',chandal:'xandall',calcetines:'mitjons',calcetin:'mitjons',pantalon:'pantalo',bolsa:'bossa',libro:'llibre',juguete:'joguina',chapa:'xapa',panuelo:'mocador',pegatina:'enganxines'};
+let items,cat='Tot',cart=new Map();
+function prep(rows){return rows.map(([id,name,type,price])=>{
+  const first=norm(id).split(' ')[0];
+  const title=PREFIX.includes(id)&&!norm(name).includes(first)&&!name.startsWith('SOBRE')?id+' '+name:name;
+  const group=/Tèxtil/.test(type)||/^(BUF|BUFS)/.test(id)?(type==='Tèxtil Infantil'?'Roba infantil':type==='Tèxtil Adulta'?'Roba adulta':'Altres'):(type||'Altres');
+  const titleEs=/^LLIBRE(?!TA)/.test(id)&&!name.startsWith('COL')?title:es(title);
+  const text=norm([title,titleEs,id,es(id),type,es(type)].join(' '));
+  return{title,titleEs,id,type,price,group,text,words:text.split(/[^a-z0-9]+/),size:norm(name)}})}
+function match(it,t){
+  t=SYN[t]||t;
+  if(/^\d+$/.test(t)){
+    if(it.words.some(w=>w.replace(/(m|cm)$/,'')===t))return true;
+    return [...it.size.matchAll(/(\d+)\s*-\s*(\d+)/g)].some(r=>+t>=+r[1]&&+t<=+r[2]);
+  }
+  if(/^(s|m|l|xs|xl|a|b)$/.test(t))return it.words.includes(t);
+  return it.words.some(w=>w.startsWith(t))||(t.length>3&&it.text.includes(t));
+}
+function el(tag,text,cls){const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e}
+function render(){
+  const terms=norm($('q').value).split(/[\s,]+/).filter(Boolean);
+  const found=items.filter(i=>(cat==='Tot'||i.group===cat)&&terms.every(t=>match(i,t)));
+  $('list').replaceChildren(el('p',found.length?L[lang].found(found.length):L[lang].none,'note'),...found.map(i=>{
+    const b=el('button',null,'item'),l=el('span',titleOf(i));
+    l.append(el('small',[i.id,i.type].filter(Boolean).map(tx).join(' · ')));
+    b.append(l,el('span',eur(i.price),'price'));
+    b.onclick=()=>add(i,1);return b}));
+}
+function chips(){$('chips').replaceChildren(...['Tot',...new Set(items.map(i=>i.group))].map(g=>{
+  const b=el('button',groupName(g),g===cat?'on':'');b.onclick=()=>{cat=g;chips();render()};return b}))}
+function add(i,n){const q=(cart.get(i)||0)+n;q>0?cart.set(i,q):cart.delete(i);drawCart()}
+function drawCart(){
+  $('cart').style.display=cart.size&&view==='shop'?'block':'none';let s=0;
+  $('lines').replaceChildren(...[...cart].map(([i,q])=>{s+=i.price*q;
+    const d=el('div',null,'line'),m=el('button','−'),p=el('button','+');m.onclick=()=>add(i,-1);p.onclick=()=>add(i,1);
+    d.append(el('span',q+' × '+titleOf(i)),el('b',eur(i.price*q)),m,p);return d}));
+  $('sum').textContent=eur(Math.round(s*100)/100);
+  document.body.style.paddingBottom=($('cart').offsetHeight+30)+'px';
+}
+function load(rows){items=prep(rows);cat='Tot';cart.clear();chips();render();drawCart()}
+$('q').oninput=render;
+$('clr').onclick=()=>{$('q').value='';render();$('q').focus()};
+$('empty').onclick=()=>{cart.clear();drawCart();$('q').value='';render()};
+$('save').onclick=()=>{
+  const rows=$('paste').value.split('\n').map(l=>l.split('\t').map(c=>c.trim()))
+    .map(c=>[c[0]||'',c[1]||'',c[2]||'',Number((c[3]||'').replace(/[€\s]/g,'').replace(',','.')||NaN)])
+    .filter(r=>r[1]&&Number.isFinite(r[3]));
+  if(!rows.length){$('msg').textContent=L[lang].empty;return}
+  load(rows);
+  try{localStorage.setItem(KEY,JSON.stringify(rows));$('msg').textContent=L[lang].saved(rows.length)}
+  catch(e){$('msg').textContent=L[lang].nosave}};
+$('reset').onclick=()=>{try{localStorage.removeItem(KEY)}catch(e){}load(BASE);$('msg').textContent=L[lang].orig};
+let start=BASE;try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.length)start=s}catch(e){}
+load(start);
+for(const b of document.querySelectorAll('[data-lang]'))b.onclick=()=>{lang=b.dataset.lang;try{localStorage.setItem(KEY+'-lang',lang)}catch(e){}applyLang()};
+$('cash').onclick=()=>pay('cash');$('card').onclick=()=>pay('card');
+$('tabShop').onclick=()=>show('shop');$('tabSales').onclick=()=>show('sales');
+applyLang();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
